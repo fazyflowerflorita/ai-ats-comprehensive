@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - ATS_DB_URL=sqlite:////app/data/app.db
+      - ATS_DATA_RESIDENCY=IN
+      - ATS_S3_ENDPOINT=http://minio:9000
+      - ATS_S3_ACCESS_KEY=ats_access_key
+      - ATS_S3_SECRET_KEY=ats_secret_key
+      - ATS_S3_BUCKET=ai-ats-resumes
+      - ATS_S3_REGION=ap-south-1
+      - ATS_SECRET_KEY=your-production-secret-key-here
+    depends_on:
+      - minio
+
+  minio:
+    image: minio/minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - ./minio_data:/data
+    environment:
+      - MINIO_ROOT_USER=ats_access_key
+      - MINIO_ROOT_PASSWORD=ats_secret_key
+    command: server /data --console-address ":9001"
+
+  # Background tasks would ideally be a separate worker if using Celery, 
+  # but current implementation uses FastAPI BackgroundTasks which run inside the app container.
+
+volumes:
+  data:
+  minio_data:
